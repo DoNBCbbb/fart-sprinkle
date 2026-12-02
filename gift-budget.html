@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gift budget — Fart Sprinkle Studios</title>
+<style>
+:root{--navy:#1F3A5F;--pumpkin:#C45C26;--cream:#FFF8EF;--ink:#1A1A1A}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,serif;background:var(--cream);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 22px}
+header strong{color:#F4D2B0}
+header a{color:#fff;text-decoration:none}
+main{max-width:860px;margin:0 auto;padding:24px}
+h1{color:var(--navy);margin:.2em 0}
+.card{background:#fff;border:1px solid #d9c7b0;padding:16px;border-radius:10px;margin-bottom:14px}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input{width:100%;padding:9px 10px;border:1px solid #d9c7b0;border-radius:6px;font-family:Georgia,serif;font-size:1rem}
+.row{display:grid;gap:10px;grid-template-columns:2fr 2fr 1fr}
+button,.btn{display:inline-block;margin-top:10px;padding:9px 12px;border-radius:6px;text-decoration:none;font-weight:700;color:#fff;background:var(--navy);border:0;cursor:pointer;font-family:Georgia,serif;font-size:1rem}
+a.tip,button.tip{background:var(--pumpkin)}
+.bar{height:14px;background:#efe3d0;border-radius:7px;overflow:hidden}
+.bar > div{height:100%;background:var(--navy)}
+.bar.over > div{background:var(--pumpkin)}
+.big{font-size:1.4rem;font-weight:700;color:var(--navy)}
+.over-text{color:var(--pumpkin);font-weight:700}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #eadfcd}
+td.num,th.num{text-align:right}
+td button{margin:0;padding:4px 8px;font-size:.85rem;background:#8a7a68}
+footer{margin-top:28px;font-size:.85rem;color:#5A5148}
+@media print{header .home,form,.actions{display:none}}
+</style>
+</head>
+<body>
+<header><a class="home" href="index.html">Fart Sprinkle Studios</a> · <strong>free tools</strong></header>
+<main>
+<h1>Gift budget</h1>
+<p>Plan Christmas spending before it plans you. No account. Nothing leaves your device.</p>
+
+<section class="card">
+<label for="budget">Total budget ($)</label>
+<input id="budget" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 500" />
+<p><span class="big" id="spent">$0 planned</span> · <span id="left"></span></p>
+<div class="bar" id="bar"><div style="width:0%"></div></div>
+<p id="note"></p>
+</section>
+
+<section class="card">
+<h2>Add a gift</h2>
+<form id="add">
+<div class="row">
+<div><label for="who">Who</label><input id="who" type="text" placeholder="e.g. Mom" required /></div>
+<div><label for="gift">Gift</label><input id="gift" type="text" placeholder="e.g. Scarf" required /></div>
+<div><label for="cost">Cost ($)</label><input id="cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" required /></div>
+</div>
+<button type="submit">Add gift</button>
+</form>
+</section>
+
+<section class="card">
+<h2>Your list</h2>
+<table>
+<thead><tr><th>Who</th><th>Gift</th><th class="num">Cost</th><th></th></tr></thead>
+<tbody id="list"></tbody>
+</table>
+<p id="empty">No gifts yet — add your first one above.</p>
+<p class="actions"><button type="button" id="print">Print list</button> <button type="button" class="tip" id="reset">Start over</button></p>
+</section>
+
+<p><a class="btn tip" href="https://payhip.com/b/804FN">Tip jar</a> <a class="btn" href="https://payhip.com/FartSprinkleStudios">Shop packs</a></p>
+<footer>© 2026 Fart Sprinkle Studios · personal use · Nothing here is medical, legal, or investment advice.</footer>
+</main>
+<script>
+(function(){
+  var KEY='fss-gift-budget-v1';
+  var data=load();
+  var budgetEl=document.getElementById('budget');
+  var listEl=document.getElementById('list');
+  var emptyEl=document.getElementById('empty');
+  var spentEl=document.getElementById('spent');
+  var leftEl=document.getElementById('left');
+  var barEl=document.getElementById('bar');
+  var noteEl=document.getElementById('note');
+
+  function load(){
+    try{var raw=localStorage.getItem(KEY); if(raw){var d=JSON.parse(raw); if(d&&Array.isArray(d.gifts)) return d;}}catch(e){}
+    return {budget:'',gifts:[]};
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
+  function money(n){return '$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});}
+
+  function render(){
+    budgetEl.value=data.budget;
+    var total=data.gifts.reduce(function(s,g){return s+(+g.cost||0);},0);
+    spentEl.textContent=money(total)+' planned';
+    var b=+data.budget||0;
+    if(b>0){
+      var left=b-total;
+      leftEl.textContent=left>=0?money(left)+' left':'over by '+money(-left);
+      leftEl.className=left>=0?'':'over-text';
+      var pct=Math.min(100,Math.round(total/b*100));
+      barEl.firstElementChild.style.width=pct+'%';
+      barEl.className='bar'+(total>b?' over':'');
+      noteEl.textContent=total>b?'Over budget — trim a gift or raise the budget.':(total===0?'Set a budget, then add gifts.':pct+'% of your budget used.');
+    } else {
+      leftEl.textContent='set a budget to track against';
+      barEl.firstElementChild.style.width='0%';
+      noteEl.textContent='Set a budget, then add gifts.';
+    }
+    listEl.innerHTML='';
+    data.gifts.forEach(function(g,i){
+      var tr=document.createElement('tr');
+      var td1=document.createElement('td'); td1.textContent=g.who;
+      var td2=document.createElement('td'); td2.textContent=g.gift;
+      var td3=document.createElement('td'); td3.className='num'; td3.textContent=money(g.cost);
+      var td4=document.createElement('td');
+      var btn=document.createElement('button'); btn.type='button'; btn.textContent='Remove';
+      btn.addEventListener('click',function(){data.gifts.splice(i,1);save();render();});
+      td4.appendChild(btn);
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+      listEl.appendChild(tr);
+    });
+    emptyEl.style.display=data.gifts.length?'none':'';
+  }
+
+  budgetEl.addEventListener('input',function(){data.budget=budgetEl.value;save();render();});
+  document.getElementById('add').addEventListener('submit',function(e){
+    e.preventDefault();
+    var who=document.getElementById('who').value.trim();
+    var gift=document.getElementById('gift').value.trim();
+    var cost=document.getElementById('cost').value;
+    if(!who||!gift||cost===''||+cost<0) return;
+    data.gifts.push({who:who,gift:gift,cost:+cost});
+    save();render();e.target.reset();
+    document.getElementById('who').focus();
+  });
+  document.getElementById('print').addEventListener('click',function(){window.print();});
+  document.getElementById('reset').addEventListener('click',function(){
+    if(confirm('Clear the budget and the whole gift list?')){data={budget:'',gifts:[]};save();render();}
+  });
+  render();
+})();
+</script>
+</body>
+</html>
